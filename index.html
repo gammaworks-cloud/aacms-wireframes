@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AACMS — Clerk of the Board Wireframes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #F4F5F7; }
+::-webkit-scrollbar-thumb { background: #C1C7D0; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const screens = [
+  { id: "dash", label: "Dashboard", code: "HOME" },
+  { id: "intake", label: "Case Intake", code: "CoB-300" },
+  { id: "review", label: "Review Submission", code: "CoB-500" },
+  { id: "incomplete", label: "Incomplete Notice", code: "CoB-600" },
+  { id: "invalid", label: "Invalid Notice", code: "CoB-700" },
+  { id: "assign", label: "Accept & Assign", code: "CoB-800" },
+  { id: "record", label: "Case Record", code: "CoB-900" },
+  { id: "schedule", label: "Scheduling & Notice", code: "CoB-1000" },
+  { id: "stipulation", label: "Stipulation Update", code: "CoB-1100" },
+  { id: "decision", label: "Decision & NOD", code: "CoB-1200" },
+];
+
+const flowSteps = [
+  { code: "CoB-300", short: "Intake" },
+  { code: "CoB-500", short: "Review" },
+  { code: "CoB-800", short: "Assign" },
+  { code: "CoB-900", short: "Record" },
+  { code: "CoB-1000", short: "Schedule" },
+  { code: "CoB-1200", short: "Decision" },
+];
+
+const S = {
+  bg: "#F4F5F7", sidebar: "#1B2638", sideHover: "#253448", sideActive: "#2D4A6F",
+  white: "#FFFFFF", card: "#FFFFFF", border: "#DFE1E6", borderLight: "#EBECF0",
+  text: "#172B4D", textMid: "#5E6C84", textLight: "#97A0AF",
+  primary: "#0052CC", primaryLight: "#DEEBFF", primaryDark: "#0747A6",
+  success: "#00875A", successLight: "#E3FCEF", successBg: "#ABF5D1",
+  warning: "#FF991F", warningLight: "#FFFAE6", warningBg: "#FFF0B3",
+  danger: "#DE350B", dangerLight: "#FFEBE6", dangerBg: "#FFBDAD",
+  info: "#0065FF", infoLight: "#E6F0FF",
+  purple: "#6554C0", purpleLight: "#EAE6FF",
+  teal: "#00B8D9", tealLight: "#E6FCFF",
+  font: "'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+};
+
+const Badge = ({ color, bg, children }) => (
+  <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 3, fontSize: 11, fontWeight: 700, color, background: bg, letterSpacing: 0.3 }}>{children}</span>
+);
+
+const Field = ({ label, value, type = "text", width = "100%" }) => (
+  <div style={{ marginBottom: 12, width }}>
+    <div style={{ fontSize: 11, fontWeight: 600, color: S.textMid, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
+    {type === "select" ? (
+      <div style={{ padding: "7px 10px", border: `1px solid ${S.border}`, borderRadius: 3, fontSize: 13, color: S.text, background: S.white, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span>{value}</span><span style={{ color: S.textLight, fontSize: 10 }}>▾</span>
+      </div>
+    ) : type === "textarea" ? (
+      <div style={{ padding: "7px 10px", border: `1px solid ${S.border}`, borderRadius: 3, fontSize: 13, color: S.text, background: S.white, minHeight: 60 }}>{value}</div>
+    ) : (
+      <div style={{ padding: "7px 10px", border: `1px solid ${S.border}`, borderRadius: 3, fontSize: 13, color: value ? S.text : S.textLight, background: S.white }}>{value || "\u2014"}</div>
+    )}
+  </div>
+);
+
+const Btn = ({ children, variant = "primary", small, onClick }) => {
+  const styles = {
+    primary: { bg: S.primary, color: S.white, border: S.primary },
+    secondary: { bg: S.white, color: S.text, border: S.border },
+    success: { bg: S.success, color: S.white, border: S.success },
+    danger: { bg: S.danger, color: S.white, border: S.danger },
+    warning: { bg: S.warning, color: S.white, border: S.warning },
+  };
+  const s = styles[variant];
+  return (
+    <button onClick={onClick} style={{ padding: small ? "5px 12px" : "8px 16px", fontSize: small ? 12 : 13, fontWeight: 600, borderRadius: 3, border: `1px solid ${s.border}`, background: s.bg, color: s.color, cursor: "pointer", fontFamily: S.font }}>{children}</button>
+  );
+};
+
+const Card = ({ title, children, actions, headerRight }) => (
+  <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 4, marginBottom: 16, overflow: "hidden" }}>
+    {title && (
+      <div style={{ padding: "12px 16px", borderBottom: `1px solid ${S.borderLight}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ fontSize: 14, fontWeight: 700, color: S.text }}>{title}</span>
+        {headerRight}
+      </div>
+    )}
+    <div style={{ padding: 16 }}>{children}</div>
+    {actions && <div style={{ padding: "10px 16px", borderTop: `1px solid ${S.borderLight}`, display: "flex", gap: 8, justifyContent: "flex-end", background: "#FAFBFC", flexWrap: "wrap" }}>{actions}</div>}
+  </div>
+);
+
+const FlowBar = ({ active }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 0, marginBottom: 20, background: S.white, border: `1px solid ${S.border}`, borderRadius: 4, padding: "8px 12px", overflowX: "auto" }}>
+    {flowSteps.map((step, i) => {
+      const isActive = step.code === active;
+      const isPast = flowSteps.findIndex(s => s.code === active) > i;
+      return (
+        <div key={step.code} style={{ display: "flex", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 3, background: isActive ? S.primaryLight : isPast ? S.successLight : "transparent" }}>
+            <div style={{ width: 20, height: 20, borderRadius: "50%", background: isActive ? S.primary : isPast ? S.success : S.borderLight, color: isActive || isPast ? S.white : S.textLight, fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {isPast ? "\u2713" : i + 1}
+            </div>
+            <div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: isActive ? S.primary : isPast ? S.success : S.textLight, letterSpacing: 0.3 }}>{step.code}</div>
+              <div style={{ fontSize: 11, color: isActive ? S.text : S.textMid }}>{step.short}</div>
+            </div>
+          </div>
+          {i < flowSteps.length - 1 && <div style={{ width: 24, height: 1, background: isPast ? S.success : S.borderLight, margin: "0 2px" }} />}
+        </div>
+      );
+    })}
+  </div>
+);
+
+const TableRow2 = ({ cells, header, stripe }) => (
+  <div style={{ display: "grid", gridTemplateColumns: cells.map(c => c.w || "1fr").join(" "), borderBottom: `1px solid ${S.borderLight}`, background: header ? "#FAFBFC" : stripe ? "#FAFBFC" : S.white }}>
+    {cells.map((cell, i) => (
+      <div key={i} style={{ padding: "8px 12px", fontSize: header ? 11 : 13, fontWeight: header ? 700 : 400, color: header ? S.textMid : S.text, textTransform: header ? "uppercase" : "none", letterSpacing: header ? 0.5 : 0, borderRight: i < cells.length - 1 ? `1px solid ${S.borderLight}` : "none", display: "flex", alignItems: "center" }}>
+        {cell.content || cell.text}
+      </div>
+    ))}
+  </div>
+);
+
+function DashboardScreen() {
+  const stats = [
+    { label: "Pending Intake", value: "47", color: S.warning, bg: S.warningLight },
+    { label: "Under Review", value: "23", color: S.primary, bg: S.primaryLight },
+    { label: "Scheduled", value: "156", color: S.success, bg: S.successLight },
+    { label: "2-Yr Statute Alerts", value: "8", color: S.danger, bg: S.dangerLight },
+  ];
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: 20, color: S.text }}>Clerk Dashboard</h2>
+          <div style={{ fontSize: 13, color: S.textMid, marginTop: 2 }}>Assessment Appeals Board — San Diego County</div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Btn variant="secondary">Export Report</Btn>
+          <Btn>+ New Intake</Btn>
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
+        {stats.map(s => (
+          <div key={s.label} style={{ background: s.bg, border: `1px solid ${s.color}22`, borderRadius: 4, padding: "14px 16px" }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: s.color }}>{s.value}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: s.color, marginTop: 2 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Card title="Recent Applications" headerRight={<Badge color={S.primary} bg={S.primaryLight}>Today: 12 filed</Badge>}>
+          <div style={{ border: `1px solid ${S.borderLight}`, borderRadius: 3, overflow: "hidden" }}>
+            <TableRow2 header cells={[{ text: "Case #", w: "110px" }, { text: "Applicant" }, { text: "Parcel", w: "130px" }, { text: "Status", w: "110px" }]} />
+            {[
+              { c: "AA-2026-1247", n: "Martinez, R.", p: "476-231-08", s: "Pending", sC: S.warning, sB: S.warningLight },
+              { c: "AA-2026-1246", n: "Chen Holdings LLC", p: "312-440-15", s: "Under Review", sC: S.primary, sB: S.primaryLight },
+              { c: "AA-2026-1245", n: "Oakwood Trust", p: "188-092-33", s: "Accepted", sC: S.success, sB: S.successLight },
+              { c: "AA-2026-1244", n: "Patel, S.", p: "521-118-07", s: "Incomplete", sC: S.danger, sB: S.dangerLight },
+            ].map((r, i) => (
+              <TableRow2 key={i} stripe={i % 2 === 1} cells={[
+                { text: r.c, w: "110px", content: <span style={{ fontWeight: 600, color: S.primary, fontSize: 12 }}>{r.c}</span> },
+                { text: r.n },
+                { text: r.p, w: "130px", content: <span style={{ fontFamily: "monospace", fontSize: 12 }}>{r.p}</span> },
+                { text: r.s, w: "110px", content: <Badge color={r.sC} bg={r.sB}>{r.s}</Badge> },
+              ]} />
+            ))}
+          </div>
+        </Card>
+        <Card title="Upcoming Deadlines" headerRight={<Badge color={S.danger} bg={S.dangerLight}>3 critical</Badge>}>
+          {[
+            { type: "2-Year Statute", c: "AA-2024-0891", date: "May 2, 2026", days: "18 days", level: "critical" },
+            { type: "45-Day Notice Due", c: "AA-2026-1102", date: "May 8, 2026", days: "24 days", level: "warning" },
+            { type: "2-Year Statute", c: "AA-2024-0923", date: "Jun 15, 2026", days: "62 days", level: "warning" },
+            { type: "EOI Deadline", c: "AA-2026-0844", date: "May 20, 2026", days: "36 days", level: "info" },
+            { type: "Monthly Roll Report", c: "\u00A71614 Report", date: "May 12, 2026", days: "28 days", level: "info" },
+          ].map((d, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < 4 ? `1px solid ${S.borderLight}` : "none" }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: d.level === "critical" ? S.danger : d.level === "warning" ? S.warning : S.text }}>{d.type}</div>
+                <div style={{ fontSize: 11, color: S.textMid }}>{d.c}</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 12, color: S.text }}>{d.date}</div>
+                <div style={{ fontSize: 11, color: d.level === "critical" ? S.danger : S.textLight }}>{d.days}</div>
+              </div>
+            </div>
+          ))}
+        </Card>
+      </div>
+      <Card title="Filing Season Status" headerRight={<span style={{ fontSize: 12, color: S.textMid }}>Regular Roll: Jul 2 \u2013 Sep 15 | R&T \u00A71603</span>}>
+        <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: S.textMid, marginBottom: 4 }}>
+              <span>1,247 of ~3,200 est. applications received</span><span>39%</span>
+            </div>
+            <div style={{ height: 8, background: S.borderLight, borderRadius: 4, overflow: "hidden" }}>
+              <div style={{ width: "39%", height: "100%", background: S.primary, borderRadius: 4 }} />
+            </div>
+          </div>
+          <div style={{ textAlign: "center", padding: "0 16px", borderLeft: `1px solid ${S.borderLight}` }}>
+            <div style={{ fontSize: 11, color: S.textMid }}>Deadline</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: S.text }}>Sep 15</div>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function IntakeScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-300" />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <div><h2 style={{ margin: 0, fontSize: 20, color: S.text }}>Case Intake</h2><div style={{ fontSize: 12, color: S.textMid }}>CoB-300 \u2014 Electronic scan, data entry, OCR, or ADC</div></div>
+        <Badge color={S.primary} bg={S.primaryLight}>BOE-305-AH Form</Badge>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Card title="Intake Method">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+            {["Web Portal (e-File)", "Hard Copy / Scan", "OCR Auto-Extract", "Manual Entry"].map((m, i) => (
+              <div key={m} style={{ padding: "12px 14px", border: `2px solid ${i === 0 ? S.primary : S.border}`, borderRadius: 4, background: i === 0 ? S.primaryLight : S.white, cursor: "pointer", textAlign: "center" }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: i === 0 ? S.primary : S.text }}>{m}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ padding: 16, border: `2px dashed ${S.border}`, borderRadius: 4, textAlign: "center", background: "#FAFBFC" }}>
+            <div style={{ fontSize: 24, color: S.textLight, marginBottom: 4 }}>\uD83D\uDCC4</div>
+            <div style={{ fontSize: 13, color: S.textMid }}>Drag & drop BOE-305-AH form or click to upload</div>
+            <div style={{ fontSize: 11, color: S.textLight, marginTop: 4 }}>PDF, TIFF, JPG \u2014 Max 25MB</div>
+          </div>
+        </Card>
+        <Card title="Applicant Information (from BOE-305-AH)">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+            <Field label="Applicant Name" value="Martinez, Roberto J." />
+            <Field label="Mailing Address" value="1247 Oak Valley Dr, San Diego CA 92128" />
+            <Field label="Phone" value="(619) 555-0142" />
+            <Field label="Email" value="r.martinez@email.com" />
+          </div>
+          <div style={{ borderTop: `1px solid ${S.borderLight}`, paddingTop: 12, marginTop: 4 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 }}>Agent Authorization</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+              <Field label="Agent Name" value="Pacific Tax Advisors, Inc." />
+              <Field label="Agent Phone" value="(858) 555-0199" />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: S.success }}><span style={{ fontWeight: 700 }}>\u2713</span> Written authorization attached (Rule 305(a))</div>
+          </div>
+        </Card>
+      </div>
+      <Card title="Property & Assessment Details" actions={<><Btn variant="secondary">Save Draft</Btn><Btn>Proceed to Review \u2192</Btn></>}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 16px" }}>
+          <Field label="Assessor's Parcel Number" value="476-231-08-00" />
+          <Field label="Property Address" value="8420 Sunridge Ct, San Diego 92129" />
+          <Field label="Property Type" value="Single-Family Dwelling" type="select" />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0 16px" }}>
+          <Field label="Tax Year" value="2025-2026" />
+          <Field label="Appeal Type" value="Decline in Value" type="select" />
+          <Field label="Roll Value (Land)" value="$485,000" />
+          <Field label="Roll Value (Improvements)" value="$612,000" />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0 16px" }}>
+          <Field label="Applicant Opinion \u2014 Land" value="$420,000" />
+          <Field label="Applicant Opinion \u2014 Impr." value="$530,000" />
+          <Field label="Total Roll Value" value="$1,097,000" />
+          <Field label="Total Applicant Opinion" value="$950,000" />
+        </div>
+        <div style={{ padding: "8px 12px", background: S.infoLight, borderRadius: 3, fontSize: 12, color: S.primary, marginTop: 4 }}>
+          <strong>Owner-Occupied SFD:</strong> Burden of proof shifts to Assessor per R&T \u00A71605.5 and Rule 313
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function ReviewScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-500" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Review Submission</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-500 \u2014 Verify timeliness, completeness per Rule 305 | Case: AA-2026-1247</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Card title="Timeliness Check" headerRight={<Badge color={S.success} bg={S.successLight}>TIMELY</Badge>}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+            <Field label="Date Received" value="Aug 12, 2026" />
+            <Field label="Filing Window" value="Jul 2 \u2013 Sep 15, 2026" />
+            <Field label="Appeal Type" value="Regular Roll (R&T \u00A71603)" />
+            <Field label="Days Remaining" value="34 days" />
+          </div>
+          <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success }}>\u2713 Application received within statutory filing window</div>
+        </Card>
+        <Card title="Completeness Checklist (Rule 305)" headerRight={<Badge color={S.warning} bg={S.warningLight}>7 of 8</Badge>}>
+          {[
+            { item: "Signature of applicant or authorized agent", ok: true },
+            { item: "Parcel number / property identification", ok: true },
+            { item: "Applicant's opinion of value", ok: true },
+            { item: "Issues stated (appeal type identified)", ok: true },
+            { item: "Tax year specified", ok: true },
+            { item: "Agent authorization attached (if applicable)", ok: true },
+            { item: "Owner-occupied status indicated", ok: true },
+            { item: "Claim for refund designation (\u00A75097)", ok: false },
+          ].map((c, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: i < 7 ? `1px solid ${S.borderLight}` : "none" }}>
+              <div style={{ width: 18, height: 18, borderRadius: 3, background: c.ok ? S.success : S.warningBg, border: `2px solid ${c.ok ? S.success : S.warning}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {c.ok && <span style={{ color: S.white, fontSize: 10, fontWeight: 900 }}>\u2713</span>}
+              </div>
+              <span style={{ fontSize: 12, color: c.ok ? S.text : S.warning }}>{c.item}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+      <Card title="Review Decision" actions={
+        <div style={{ display: "flex", gap: 8, width: "100%", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Btn variant="danger">Mark Invalid (CoB-700) \u2192</Btn>
+            <Btn variant="warning">Mark Incomplete (CoB-600) \u2192</Btn>
+          </div>
+          <Btn variant="success">Accept Application (CoB-800) \u2192</Btn>
+        </div>
+      }>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, marginBottom: 8, textTransform: "uppercase" }}>Duplicate Check (\u00A71603.5)</div>
+            <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success }}>\u2713 No duplicate found for this parcel/year/relief</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, marginBottom: 8, textTransform: "uppercase" }}>Standing Verification</div>
+            <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success }}>\u2713 Applicant is person affected (property owner)</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, marginBottom: 8, textTransform: "uppercase" }}>One Parcel Per App</div>
+            <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success }}>\u2713 Single parcel per local rules</div>
+          </div>
+        </div>
+        <Field label="Reviewer Notes" value="" type="textarea" />
+      </Card>
+    </div>
+  );
+}
+
+function IncompleteScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-500" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Send Incomplete Notice</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-600 \u2014 Notify applicant of deficiencies | Case: AA-2026-1244</div>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
+        <Card title="Incomplete Notice \u2014 Preview" actions={<><Btn variant="secondary">Edit Template</Btn><Btn variant="warning">Send Notice</Btn></>}>
+          <div style={{ border: `1px solid ${S.border}`, borderRadius: 3, padding: 20, background: "#FAFBFC", fontSize: 13, lineHeight: 1.7, color: S.text }}>
+            <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 12 }}>COUNTY OF SAN DIEGO<br/>CLERK OF THE BOARD</div>
+            <div style={{ marginBottom: 12 }}><strong>Date:</strong> August 14, 2026<br/><strong>To:</strong> Patel, Sanjay<br/><strong>Re:</strong> Application AA-2026-1244 \u2014 APN 521-118-07</div>
+            <p>Your Assessment Appeal Application (BOE-305-AH) has been reviewed and is <strong>incomplete</strong>. The following items require correction or addition:</p>
+            <div style={{ padding: "8px 12px", background: S.warningLight, borderRadius: 3, margin: "8px 0" }}>\u2610 Applicant's opinion of value not stated (Rule 305(e)(2)(A))<br/>\u2610 Agent written authorization missing (Rule 305(a)(1))</div>
+            <p>Please submit the required items within <strong>30 days</strong> of this notice to avoid dismissal.</p>
+          </div>
+        </Card>
+        <div>
+          <Card title="Deficiencies Identified">
+            {[{ item: "Opinion of value not stated", rule: "Rule 305(e)(2)(A)" }, { item: "Agent authorization missing", rule: "Rule 305(a)(1)" }].map((d, i) => (
+              <div key={i} style={{ padding: "8px 0", borderBottom: i < 1 ? `1px solid ${S.borderLight}` : "none" }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: S.warning }}>{d.item}</div>
+                <div style={{ fontSize: 11, color: S.textMid }}>{d.rule}</div>
+              </div>
+            ))}
+          </Card>
+          <Card title="Delivery Method">
+            <Field label="Method" value="US Mail \u2014 First Class" type="select" />
+            <Field label="Cure Deadline" value="September 13, 2026" />
+            <Field label="Applicant Address" value="521 Maple St, El Cajon CA 92020" />
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InvalidScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-500" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Send Invalid Notice</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-700 \u2014 Reject invalid application | Case: AA-2026-1239</div>
+      <Card title="Rejection Reason" actions={<><Btn variant="secondary">Cancel</Btn><Btn variant="danger">Issue Invalid Notice</Btn></>}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div>
+            <Field label="Rejection Category" value="Untimely Filing" type="select" />
+            <Field label="Statutory Basis" value="R&T \u00A71603 \u2014 Filed after Sep 15 deadline" />
+            <Field label="Date Received" value="September 22, 2026" />
+            <Field label="Filing Deadline" value="September 15, 2026" />
+            <div style={{ padding: "8px 12px", background: S.dangerLight, borderRadius: 3, fontSize: 12, color: S.danger, marginTop: 4 }}>\u2717 Application received 7 days after statutory deadline. No waiver applicable.</div>
+          </div>
+          <div>
+            <Field label="Applicant" value="Williams, D." />
+            <Field label="Parcel" value="298-441-12" />
+            <Field label="Delivery Method" value="Certified Mail \u2014 Return Receipt" type="select" />
+            <Field label="Reviewer" value="Clerk \u2014 J. Thompson" />
+            <Field label="Supervisor Approval" value="Pending \u2014 K. Rodriguez" type="select" />
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function AssignScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-800" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Accept & Assign Case</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-800 \u2014 Assign case number, send acknowledgment, notify Assessor</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
+        <Card title="Case Assignment">
+          <Field label="Assigned Case Number" value="AA-2026-1247" />
+          <Field label="Date Accepted" value="August 14, 2026" />
+          <Field label="Date Stamped" value="August 12, 2026 \u2014 2:34 PM" />
+          <Field label="Assigned Clerk" value="J. Thompson" type="select" />
+          <div style={{ padding: "8px 12px", background: S.primaryLight, borderRadius: 3, fontSize: 12, color: S.primary }}>Auto-generated per county sequence rules</div>
+        </Card>
+        <Card title="Acknowledgment to Applicant">
+          <Field label="Applicant / Agent" value="Pacific Tax Advisors, Inc." />
+          <Field label="Delivery Method" value="Email + US Mail" type="select" />
+          <Field label="Email" value="intake@pactax.com" />
+          <div style={{ marginTop: 12 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, textTransform: "uppercase", marginBottom: 6 }}>Acknowledgment Includes</div>
+            {["Case number assigned", "Hearing date TBD notice", "Right to request hearing officer (\u00A71637)", "EOI process overview"].map(item => (
+              <div key={item} style={{ fontSize: 12, color: S.text, padding: "3px 0" }}>\u2713 {item}</div>
+            ))}
+          </div>
+        </Card>
+        <Card title="Assessor Notification">
+          <Field label="County Assessor Office" value="San Diego County Assessor" />
+          <Field label="Notification Method" value="System API (PTMS)" type="select" />
+          <div style={{ marginTop: 8 }}>
+            {["Parcel number & case number", "Applicant opinion of value", "Appeal type & issues", "Agent information"].map(item => (
+              <div key={item} style={{ fontSize: 12, color: S.text, padding: "3px 0" }}>\u2192 {item}</div>
+            ))}
+          </div>
+        </Card>
+      </div>
+      <Card actions={<Btn variant="success">Accept, Assign & Send Notifications \u2192</Btn>}>
+        <div style={{ padding: "8px 12px", background: S.infoLight, borderRadius: 3, fontSize: 12, color: S.primary }}>
+          <strong>Action Summary:</strong> Accepting will (1) assign case number AA-2026-1247, (2) send acknowledgment to applicant/agent, (3) notify Assessor via PTMS API, and (4) create the case record (CoB-900). The 2-year statute under \u00A71604(c) begins tracking from the close of the filing period (Sep 15, 2026).
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function RecordScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-900" />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+        <div><h2 style={{ margin: 0, fontSize: 20, color: S.text }}>Case Record \u2014 AA-2026-1247</h2><div style={{ fontSize: 12, color: S.textMid }}>CoB-900 \u2014 Full case file | Created Aug 14, 2026</div></div>
+        <div style={{ display: "flex", gap: 6 }}><Badge color={S.success} bg={S.successLight}>ACTIVE</Badge><Badge color={S.primary} bg={S.primaryLight}>Regular Roll</Badge></div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
+        <div>
+          <Card title="Case Summary">
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 12px" }}>
+              <Field label="Applicant" value="Martinez, Roberto J." />
+              <Field label="Agent" value="Pacific Tax Advisors" />
+              <Field label="Parcel" value="476-231-08-00" />
+              <Field label="Property Type" value="Owner-Occupied SFD" />
+              <Field label="Appeal Type" value="Decline in Value" />
+              <Field label="Tax Year" value="2025-2026" />
+              <Field label="Roll Value" value="$1,097,000" />
+              <Field label="Applicant Opinion" value="$950,000" />
+              <Field label="Difference" value="$147,000" />
+            </div>
+          </Card>
+          <Card title="Case Activity Log">
+            <div style={{ border: `1px solid ${S.borderLight}`, borderRadius: 3, overflow: "hidden" }}>
+              <TableRow2 header cells={[{ text: "Date", w: "110px" }, { text: "Action" }, { text: "By", w: "100px" }, { text: "Notes", w: "140px" }]} />
+              {[
+                { d: "Aug 12", a: "Application received (e-File)", b: "System", n: "Web portal" },
+                { d: "Aug 13", a: "Timeliness verified \u2014 TIMELY", b: "System", n: "Auto-check" },
+                { d: "Aug 14", a: "Completeness review \u2014 7/8", b: "J. Thompson", n: "\u00A75097 optional" },
+                { d: "Aug 14", a: "Case accepted \u2014 AA-2026-1247", b: "J. Thompson", n: "\u2014" },
+                { d: "Aug 14", a: "Acknowledgment sent to agent", b: "System", n: "Email + mail" },
+                { d: "Aug 14", a: "Assessor notified via PTMS", b: "System", n: "API push" },
+              ].map((r, i) => (
+                <TableRow2 key={i} stripe={i % 2 === 1} cells={[
+                  { text: r.d, w: "110px", content: <span style={{ fontSize: 11 }}>{r.d}</span> }, { text: r.a }, { text: r.b, w: "100px" },
+                  { text: r.n, w: "140px", content: <span style={{ fontSize: 11, color: S.textMid }}>{r.n}</span> },
+                ]} />
+              ))}
+            </div>
+          </Card>
+        </div>
+        <div>
+          <Card title="Statute Tracking">
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, textTransform: "uppercase" }}>2-Year Deadline (\u00A71604(c))</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: S.text, marginTop: 4 }}>Sep 15, 2028</div>
+              <div style={{ fontSize: 12, color: S.success, marginTop: 2 }}>730 days remaining</div>
+            </div>
+            <div style={{ height: 6, background: S.borderLight, borderRadius: 3, overflow: "hidden", marginBottom: 12 }}>
+              <div style={{ width: "0.5%", height: "100%", background: S.success, borderRadius: 3 }} />
+            </div>
+            <div style={{ fontSize: 11, color: S.textMid }}>Alert thresholds: 18 mo \u2022 21 mo \u2022 23 mo</div>
+          </Card>
+          <Card title="Documents">
+            {["BOE-305-AH Application", "Agent Authorization", "Acknowledgment Letter", "PTMS Notification Log"].map((d, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: i < 3 ? `1px solid ${S.borderLight}` : "none" }}>
+                <span style={{ fontSize: 14 }}>\uD83D\uDCC4</span>
+                <div style={{ fontSize: 12, fontWeight: 600, color: S.primary }}>{d}</div>
+              </div>
+            ))}
+          </Card>
+          <Card title="Quick Actions">
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Btn variant="primary" small>Schedule Hearing (CoB-1000)</Btn>
+              <Btn variant="secondary" small>Request Continuance</Btn>
+              <Btn variant="secondary" small>Record EOI Request</Btn>
+              <Btn variant="secondary" small>Record Stipulation</Btn>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScheduleScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-1000" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Scheduling & Hearing Notice</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-1000 \u2014 Schedule hearing, assign panel, send 45-day notice per \u00A71605.6</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Card title="Hearing Scheduling" actions={<Btn>Confirm & Send 45-Day Notice \u2192</Btn>}>
+          <Field label="Case" value="AA-2026-1247 \u2014 Martinez, R. \u2014 APN 476-231-08" />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+            <Field label="Proposed Hearing Date" value="November 18, 2026" type="select" />
+            <Field label="Hearing Time" value="10:00 AM" type="select" />
+            <Field label="Location" value="COB Hearing Room 3A" type="select" />
+            <Field label="Estimated Duration" value="30 minutes" type="select" />
+          </div>
+          <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success, marginBottom: 12 }}>
+            \u2713 45-day notice requirement met \u2014 Notice sent by Oct 4, hearing Nov 18 = 45 days
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+            <Field label="Notice Must Be Sent By" value="October 4, 2026" />
+            <Field label="EOI Deadline (30 days)" value="October 19, 2026" />
+          </div>
+        </Card>
+        <Card title="Panel Assignment">
+          <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, textTransform: "uppercase", marginBottom: 8 }}>AAB Panel Members</div>
+          {[
+            { name: "Hon. Margaret Liu", role: "Chair" },
+            { name: "David Kowalski, MAI", role: "Member" },
+            { name: "Sarah Chen, Esq.", role: "Member" },
+          ].map((m, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < 2 ? `1px solid ${S.borderLight}` : "none" }}>
+              <div><div style={{ fontSize: 13, fontWeight: 600, color: S.text }}>{m.name}</div><div style={{ fontSize: 11, color: S.textMid }}>{m.role}</div></div>
+              <div style={{ display: "flex", gap: 6 }}><Badge color={S.success} bg={S.successLight}>Available</Badge><Badge color={S.success} bg={S.successLight}>No Conflict</Badge></div>
+            </div>
+          ))}
+          <div style={{ marginTop: 12, padding: "8px 12px", background: S.infoLight, borderRadius: 3, fontSize: 11, color: S.primary }}>
+            Conflict check per Rule 308.5 \u2014 No disqualification issues found.
+          </div>
+        </Card>
+      </div>
+      <Card title="Hearing Notice Preview">
+        <div style={{ border: `1px solid ${S.border}`, borderRadius: 3, padding: 16, background: "#FAFBFC", fontSize: 12, lineHeight: 1.8 }}>
+          <strong>NOTICE OF HEARING \u2014 Assessment Appeal Application</strong><br/>
+          Case: AA-2026-1247 | APN: 476-231-08<br/><br/>
+          You are hereby notified that a hearing has been scheduled:<br/>
+          <strong>Date:</strong> November 18, 2026 | <strong>Time:</strong> 10:00 AM | <strong>Location:</strong> COB Hearing Room 3A<br/><br/>
+          The Board is required to find the full value of the property from evidence presented and <strong>may raise, lower, or confirm</strong> the assessment.<br/><br/>
+          <em>Notice sent pursuant to R&T \u00A71605.6 \u2014 minimum 45 days prior to hearing.</em>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function StipulationScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-1000" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Stipulation Update</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-1100 \u2014 Record approved stipulated value agreement | Case: AA-2026-1247</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <Card title="Stipulation Agreement" actions={<><Btn variant="secondary">Cancel</Btn><Btn variant="success">Submit for Board Consent Calendar</Btn></>}>
+          <div style={{ padding: "10px 14px", background: S.successLight, borderRadius: 4, marginBottom: 16, fontSize: 13, color: S.success }}><strong>Assessor and Applicant have reached a stipulated value agreement.</strong></div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 12px" }}>
+            <Field label="Original Roll Value" value="$1,097,000" />
+            <Field label="Applicant Opinion" value="$950,000" />
+            <Field label="Stipulated Value" value="$985,000" />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 12px" }}>
+            <Field label="Stipulated \u2014 Land" value="$440,000" />
+            <Field label="Stipulated \u2014 Improvements" value="$545,000" />
+          </div>
+          <Field label="Assessor Approval" value="K. Williams, Appraiser III \u2014 Approved Oct 1, 2026" />
+          <Field label="Applicant Signature" value="Received \u2014 Pacific Tax Advisors, Inc. \u2014 Sep 28, 2026" />
+        </Card>
+        <Card title="Board Action Required">
+          <Field label="Consent Calendar Date" value="October 15, 2026" type="select" />
+          <Field label="Board Action" value="Adopt by Consent" type="select" />
+          <div style={{ marginTop: 12, fontSize: 12, color: S.textMid, lineHeight: 1.6 }}>
+            <strong>Process:</strong> The stipulation will be placed on the board consent calendar. Upon adoption, the hearing will be cancelled and the Assessor will enroll the revised value.
+          </div>
+          <div style={{ marginTop: 12, padding: "8px 12px", background: S.infoLight, borderRadius: 3, fontSize: 11, color: S.primary }}>
+            <strong>Roll Impact:</strong> Value reduction of $112,000 ($1,097,000 \u2192 $985,000). Estimated refund: ~$1,120.
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function DecisionScreen() {
+  return (
+    <div>
+      <FlowBar active="CoB-1200" />
+      <h2 style={{ margin: "0 0 4px", fontSize: 20, color: S.text }}>Decision & Notice of Decision</h2>
+      <div style={{ fontSize: 12, color: S.textMid, marginBottom: 16 }}>CoB-1200 \u2014 Issue NOD, track 2-year statute, notify Assessor/A-C/TTC</div>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
+        <div>
+          <Card title="Board Decision \u2014 AA-2026-1247" actions={<><Btn variant="secondary">Request Findings of Fact</Btn><Btn variant="success">Issue Notice of Decision</Btn></>}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 12px" }}>
+              <Field label="Hearing Date" value="November 18, 2026" />
+              <Field label="Panel Chair" value="Hon. Margaret Liu" />
+              <Field label="Decision Date" value="November 18, 2026" />
+            </div>
+            <div style={{ margin: "8px 0 16px" }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, textTransform: "uppercase", marginBottom: 8 }}>Board Determination</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                {[{ l: "Lower", d: "Reduce assessment", a: true }, { l: "Sustain", d: "Confirm roll value", a: false }, { l: "Increase", d: "Raise assessment", a: false }].map(d => (
+                  <div key={d.l} style={{ padding: "10px 12px", border: `2px solid ${d.a ? S.success : S.border}`, borderRadius: 4, background: d.a ? S.successLight : S.white, textAlign: "center", cursor: "pointer" }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: d.a ? S.success : S.textMid }}>{d.l}</div>
+                    <div style={{ fontSize: 10, color: S.textMid }}>{d.d}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0 12px" }}>
+              <Field label="Original Roll Value" value="$1,097,000" />
+              <Field label="Board Determined Value" value="$975,000" />
+              <Field label="Reduction Amount" value="$122,000" />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0 12px" }}>
+              <Field label="Determined \u2014 Land" value="$425,000" />
+              <Field label="Determined \u2014 Impr." value="$550,000" />
+              <Field label="Vote" value="3-0 Unanimous" />
+              <Field label="Under Submission" value="No" type="select" />
+            </div>
+          </Card>
+          <Card title="Notice of Decision \u2014 Preview">
+            <div style={{ border: `1px solid ${S.border}`, borderRadius: 3, padding: 16, background: "#FAFBFC", fontSize: 12, lineHeight: 1.8 }}>
+              <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 8 }}>NOTICE OF DECISION<br/>Assessment Appeals Board \u2014 County of San Diego</div>
+              <strong>Case:</strong> AA-2026-1247 | <strong>APN:</strong> 476-231-08 | <strong>Tax Year:</strong> 2025-2026<br/>
+              <strong>Applicant:</strong> Martinez, Roberto J. (Agent: Pacific Tax Advisors, Inc.)<br/><br/>
+              The Board, having heard evidence on November 18, 2026, determines the full value as follows:<br/>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, margin: "8px 0", padding: 10, background: S.white, border: `1px solid ${S.border}`, borderRadius: 3 }}>
+                <div><strong>Land:</strong> $425,000</div><div><strong>Improvements:</strong> $550,000</div><div><strong>Total:</strong> $975,000</div>
+              </div>
+              <em>This decision is final. Judicial review may be sought in Superior Court.</em>
+            </div>
+          </Card>
+        </div>
+        <div>
+          <Card title="Post-Decision Actions">
+            <div style={{ fontSize: 11, fontWeight: 700, color: S.textMid, textTransform: "uppercase", marginBottom: 8 }}>Automated Notifications</div>
+            {[
+              { to: "Applicant / Agent", method: "Email + US Mail" },
+              { to: "Assessor (Roll Change)", method: "PTMS API" },
+              { to: "Auditor-Controller", method: "System Feed" },
+              { to: "Treasurer-Tax Collector", method: "System Feed" },
+            ].map((n, i) => (
+              <div key={i} style={{ padding: "6px 0", borderBottom: i < 3 ? `1px solid ${S.borderLight}` : "none" }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: S.text }}>{n.to}</span>
+                  <Badge color={S.warning} bg={S.warningLight}>Queued</Badge>
+                </div>
+                <div style={{ fontSize: 10, color: S.textMid }}>{n.method}</div>
+              </div>
+            ))}
+          </Card>
+          <Card title="\u00A71614 Roll Report">
+            <div style={{ fontSize: 12, color: S.textMid, lineHeight: 1.6, marginBottom: 8 }}>
+              This decision will be included in the next monthly roll change report due <strong>2nd Monday of December 2026</strong>.
+            </div>
+            <Field label="Report Period" value="November 2026" />
+            <Field label="Due Date" value="December 14, 2026" />
+          </Card>
+          <Card title="Findings of Fact (Rule 308)">
+            <Field label="Findings Requested?" value="No" type="select" />
+            <div style={{ fontSize: 11, color: S.textMid, lineHeight: 1.5 }}>If requested before hearing: $490 fee per Rule 308. Failure to produce when requested is deemed arbitrary per \u00A71611.6.</div>
+          </Card>
+          <Card title="2-Year Statute \u2014 Resolved">
+            <div style={{ padding: "8px 12px", background: S.successLight, borderRadius: 3, fontSize: 12, color: S.success }}>
+              \u2713 Case decided Nov 18, 2026 \u2014 within 2-year deadline of Sep 15, 2028. 660 days to spare.
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeScreen, setActiveScreen] = useState("dash");
+  const renderScreen = () => {
+    switch (activeScreen) {
+      case "dash": return <DashboardScreen />;
+      case "intake": return <IntakeScreen />;
+      case "review": return <ReviewScreen />;
+      case "incomplete": return <IncompleteScreen />;
+      case "invalid": return <InvalidScreen />;
+      case "assign": return <AssignScreen />;
+      case "record": return <RecordScreen />;
+      case "schedule": return <ScheduleScreen />;
+      case "stipulation": return <StipulationScreen />;
+      case "decision": return <DecisionScreen />;
+      default: return <DashboardScreen />;
+    }
+  };
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", fontFamily: S.font, background: S.bg }}>
+      <div style={{ width: 220, background: S.sidebar, flexShrink: 0, display: "flex", flexDirection: "column", position: "fixed", top: 0, left: 0, bottom: 0, zIndex: 10 }}>
+        <div style={{ padding: "16px 14px", borderBottom: "1px solid #2A3A50" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "#6B8AAF", letterSpacing: 1.5, textTransform: "uppercase" }}>AACMS</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#E2E8F0", marginTop: 2 }}>Clerk of the Board</div>
+          <div style={{ fontSize: 10, color: "#6B8AAF", marginTop: 2 }}>San Diego County</div>
+        </div>
+        <div style={{ padding: "8px 0", flex: 1, overflowY: "auto" }}>
+          <div style={{ padding: "6px 14px", fontSize: 9, fontWeight: 700, color: "#4A6080", letterSpacing: 1.5, textTransform: "uppercase" }}>Workflow Screens</div>
+          {screens.map(s => (
+            <div key={s.id} onClick={() => setActiveScreen(s.id)} style={{
+              padding: "8px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
+              background: activeScreen === s.id ? S.sideActive : "transparent",
+              borderLeft: activeScreen === s.id ? "3px solid #4A90D9" : "3px solid transparent",
+            }}>
+              <span style={{ fontSize: 9, fontWeight: 700, color: activeScreen === s.id ? "#8BB8E8" : "#4A6080", fontFamily: "monospace", minWidth: 52 }}>{s.code}</span>
+              <span style={{ fontSize: 12, color: activeScreen === s.id ? "#E2E8F0" : "#8899AA" }}>{s.label}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ padding: "10px 14px", borderTop: "1px solid #2A3A50", fontSize: 10, color: "#4A6080" }}>
+          Logged in: J. Thompson<br/>Role: Senior Clerk
+        </div>
+      </div>
+      <div style={{ flex: 1, padding: "20px 24px", marginLeft: 220, overflowY: "auto", minHeight: "100vh" }}>
+        {renderScreen()}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+</script>
+</body>
+</html>
